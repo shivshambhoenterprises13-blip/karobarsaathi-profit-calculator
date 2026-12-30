@@ -41,6 +41,8 @@ footer a{color:#2563eb}
 <p><strong>KarobarSaathi</strong> — <a href="https://karobarsaathi.co.in">karobarsaathi.co.in</a></p>
 <p>Gross figures only — excludes GST, shipping, overheads and taxes.</p>
 </footer>
+<style>#ks-hist{margin-top:1rem}#ks-hist .hitem{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:.6rem .8rem;margin-top:.4rem;font-size:.85rem;display:flex;justify-content:space-between;gap:1rem}#ks-hist button{background:none;border:0;color:#7c3aed;cursor:pointer;font-size:.8rem}</style>
+<div id="ks-premium" style="margin-top:1.5rem"></div><div id="ks-hist" style="display:none"></div>
 <script>
 function fmt(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function calc(){
@@ -67,6 +69,17 @@ function calc(){
 }
 ['cp','sp','qty','disc'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
 calc();
+</script>
+<script src="ks-premium.js"></script>
+<script>
+
+KSPremium.mount('profit-calculator','ks-premium',{features:['Scenario history','Printable report'],onChange:function(s){document.getElementById('ks-hist').style.display=s==='premium'?'block':'none';if(s==='premium')renderHist()}});
+var _last='';
+new MutationObserver(function(){if(KSPremium.active('profit-calculator'))saveHist()}).observe(document.getElementById('res'),{childList:true});
+function hist(){try{return JSON.parse(localStorage.getItem('ks_hist_prof')||'[]')}catch(e){return[]}}
+function saveHist(){var t=document.getElementById('res').innerText;if(!t||t===_last)return;_last=t;var h=hist();h.unshift({t:new Date().toLocaleString(),x:t});localStorage.setItem('ks_hist_prof',JSON.stringify(h.slice(0,10)));renderHist()}
+function renderHist(){var h=hist(),el=document.getElementById('ks-hist');el.innerHTML='<h3 style="margin:.5rem 0">Scenario history</h3>'+(h.length?h.map(function(x){return '<div class="hitem"><span>'+x.t.replace(/</g,'&lt;')+'</span><span style="white-space:pre-line;font-size:.75rem">'+x.x.replace(/</g,'&lt;')+'</span></div>'}).join(''):'<p style="color:#888;font-size:.85rem">Adjust inputs to save scenarios.</p>')+'<button onclick="window.print()" style="margin-top:.6rem;padding:.5rem 1rem;background:#7c3aed;color:#fff;border:0;border-radius:8px;cursor:pointer">Print / Save as PDF</button>';}
+
 </script>
 </body>
 </html>

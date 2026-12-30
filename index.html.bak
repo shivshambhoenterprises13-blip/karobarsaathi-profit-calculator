@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profit &amp; Margin Calculator — KarobarSaathi</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;max-width:700px;margin:2rem auto;padding:0 1rem;color:#111;background:#fafafa}
+h1{font-size:1.8rem}p.sub{color:#555}
+.grid{display:grid;gap:1rem}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;margin-top:.8rem;font-weight:600;font-size:.85rem}
+input{width:100%;padding:.6rem;border:1px solid #ccc;border-radius:8px;font-size:1rem;margin-top:.25rem;box-sizing:border-box}
+.res{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:1rem;margin-top:1rem}
+.res .row{display:flex;justify-content:space-between;padding:.3rem 0}
+.res .total{border-top:1px solid #ddd;margin-top:.5rem;padding-top:.5rem;font-weight:700}
+.res .profit{font-size:1.3rem;font-weight:800}
+.pos{color:#059669}.neg{color:#dc2626}
+footer{margin-top:2rem;padding-top:1rem;border-top:1px solid #ddd;font-size:.85rem;color:#555}
+footer a{color:#2563eb}
+.err{color:#b91c1c;font-size:.85rem;display:none}
+</style>
+</head>
+<body>
+<h1>Profit &amp; Margin Calculator</h1>
+<p class="sub">Work out gross profit, margin and markup for a batch of units. Free, no signup.</p>
+<div class="grid">
+<div>
+<label>Cost price (₹ per unit)</label><input id="cp" type="number" min="0" step="0.01" value="800">
+<label>Selling price (₹ per unit)</label><input id="sp" type="number" min="0" step="0.01" value="1200">
+</div>
+<div>
+<label>Quantity</label><input id="qty" type="number" min="0" step="1" value="10">
+<label>Discount (%)</label><input id="disc" type="number" min="0" max="100" step="0.01" value="0">
+</div>
+</div>
+<div class="err" id="err"></div>
+<div class="res" id="res"></div>
+<footer>
+<p>For more useful tools like this, visit our website.</p>
+<p><strong>KarobarSaathi</strong> — <a href="https://karobarsaathi.co.in">karobarsaathi.co.in</a></p>
+<p>Gross figures only — excludes GST, shipping, overheads and taxes.</p>
+</footer>
+<style>#ks-hist{margin-top:1rem}#ks-hist .hitem{background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:.6rem .8rem;margin-top:.4rem;font-size:.85rem;display:flex;justify-content:space-between;gap:1rem}#ks-hist button{background:none;border:0;color:#7c3aed;cursor:pointer;font-size:.8rem}</style>
+<div id="ks-premium" style="margin-top:1.5rem"></div><div id="ks-hist" style="display:none"></div>
+<script>
+function fmt(n){return '₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function calc(){
+  const cp=parseFloat(document.getElementById('cp').value)||0;
+  const sp=parseFloat(document.getElementById('sp').value)||0;
+  const qty=parseFloat(document.getElementById('qty').value)||0;
+  const disc=parseFloat(document.getElementById('disc').value)||0;
+  const err=document.getElementById('err');
+  if(disc<0||disc>100){err.textContent='Discount must be between 0 and 100';err.style.display='block';return}
+  err.style.display='none';
+  const grossRevenue=sp*qty;
+  const discountAmount=grossRevenue*disc/100;
+  const revenue=grossRevenue-discountAmount;
+  const totalCost=cp*qty;
+  const grossProfit=revenue-totalCost;
+  const margin=revenue>0?grossProfit/revenue*100:0;
+  const markup=totalCost>0?grossProfit/totalCost*100:0;
+  document.getElementById('res').innerHTML=
+    '<div class="row"><span>Revenue</span><span>'+fmt(revenue)+'</span></div>'+
+    '<div class="row"><span>Total cost</span><span>'+fmt(totalCost)+'</span></div>'+
+    '<div class="row total"><span class="profit '+(grossProfit>=0?'pos':'neg')+'">Gross profit</span><span class="profit '+(grossProfit>=0?'pos':'neg')+'">'+fmt(grossProfit)+'</span></div>'+
+    '<div class="row"><span>Profit margin</span><span>'+margin.toFixed(2)+'%</span></div>'+
+    '<div class="row"><span>Markup</span><span>'+markup.toFixed(2)+'%</span></div>';
+}
+['cp','sp','qty','disc'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+calc();
+</script>
+<script src="ks-premium.js"></script>
+<script>
+
+KSPremium.mount('profit-calculator','ks-premium',{features:['Scenario history','Printable report'],onChange:function(s){document.getElementById('ks-hist').style.display=s==='premium'?'block':'none';if(s==='premium')renderHist()}});
+var _last='';
+new MutationObserver(function(){if(KSPremium.active('profit-calculator'))saveHist()}).observe(document.getElementById('res'),{childList:true});
+function hist(){try{return JSON.parse(localStorage.getItem('ks_hist_prof')||'[]')}catch(e){return[]}}
+function saveHist(){var t=document.getElementById('res').innerText;if(!t||t===_last)return;_last=t;var h=hist();h.unshift({t:new Date().toLocaleString(),x:t});localStorage.setItem('ks_hist_prof',JSON.stringify(h.slice(0,10)));renderHist()}
+function renderHist(){var h=hist(),el=document.getElementById('ks-hist');el.innerHTML='<h3 style="margin:.5rem 0">Scenario history</h3>'+(h.length?h.map(function(x){return '<div class="hitem"><span>'+x.t.replace(/</g,'&lt;')+'</span><span style="white-space:pre-line;font-size:.75rem">'+x.x.replace(/</g,'&lt;')+'</span></div>'}).join(''):'<p style="color:#888;font-size:.85rem">Adjust inputs to save scenarios.</p>')+'<button onclick="window.print()" style="margin-top:.6rem;padding:.5rem 1rem;background:#7c3aed;color:#fff;border:0;border-radius:8px;cursor:pointer">Print / Save as PDF</button>';}
+
+</script>
+</body>
+</html>
